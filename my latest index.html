@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NexVent Solutions — Lead Intelligence Command Centre</title>
+<style>
+:root{--navy:#0c2340;--orange:#e8710a;--bg:#f4f6f9;--card:#fff;--line:#d8dee8;--mute:#5b6778}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--navy)}
+header{background:var(--navy);color:#fff;padding:14px 18px;border-bottom:4px solid var(--orange)}h1{font-size:19px;margin:0}
+nav{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;padding:11px 13px;white-space:nowrap;border-bottom:3px solid transparent}nav button.on{border-color:var(--orange);font-weight:700}
+main{padding:16px;max-width:1200px;margin:auto}h2{font-size:18px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);border-radius:5px;background:#fff;padding:6px 11px}button.go{background:var(--orange);border-color:var(--orange);color:#111;font-weight:600}
+input,select,textarea{border:1px solid var(--line);border-radius:5px;padding:6px;background:#fff;max-width:100%}textarea{width:100%;min-height:80px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:12px;margin-bottom:10px}.box b.n{display:block;font-size:26px}
+.scroll{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:7px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:7px;text-align:left;vertical-align:top}
+a{color:#0b56a4}.mute{color:var(--mute);font-size:13px}.bar{height:8px;background:var(--orange);border-radius:4px}
+label.f{display:block;font-size:13px}label.f>*:not([type=checkbox]){display:block;width:100%}
+</style>
+</head>
+<body>
+<header><h1>NexVent Solutions — Lead Intelligence Command Centre</h1></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<script>
+"use strict";
+/* ---------- DATA (edit here to update) ---------- */
+const CITY_TEXT="Albuquerque,NM;Atlanta,GA;Austin,TX;Baltimore,MD;Beverly Hills,CA;Cape Coral,FL;Charlotte,NC;Chicago,IL;Colorado Springs,CO;Dallas,TX;Daytona,FL;Deltona,FL;Denver,CO;Florence / Maricopa,AZ;Fort Lauderdale,FL;Fort Myers,FL;Fort Worth,TX;Gainesville,FL;Greensboro,NC;Homosassa,FL;Houston,TX;Indianapolis,IN;Jacksonville,FL;Jupiter,FL;Kansas City,MO;Kissimmee,FL;Knoxville,TN;Lakeland,FL;Lakewood,NJ;Las Vegas,NV;Los Angeles,CA;Melbourne,FL;Miami,FL;Naples,FL;Nashville,TN;New York,NY;Newark,NJ;Ocala,FL;Oklahoma City,OK;Orlando,FL;Palm Bay,FL;Palm Beach,FL;Palm Coast,FL;Palmdale,CA;Phoenix,AZ;Phoenix / Mesa,AZ;Port St. Lucie,FL;Portland,OR;Raleigh,NC;Riverside,CA;Sacramento,CA;Salt Lake City,UT;San Antonio,TX;San Diego,CA;San Francisco,CA;San Jose,CA;Sarasota,FL;Seattle,WA;Sierra Vista / Willcox,AZ;Simi Valley,CA;Spring Hill,FL;St. Louis,MO;Tacoma,WA;Tampa,FL;Tucson,AZ;Washington,DC;West Palm Beach,FL;Boston,MA;Stockton,CA;Philadelphia,PA";
+const PRIORITY_A=["Tampa","Orlando","Palm Bay","Port St. Lucie","West Palm Beach"];
+const VERIFY=["Daytona","Florence / Maricopa","Phoenix / Mesa","Sierra Vista / Willcox"];
+const CITIES=CITY_TEXT.split(";").map(s=>{const [name,st]=s.split(",");return{name,st,id:name+", "+st,pri:PRIORITY_A.includes(name)?"A":"B",check:VERIFY.includes(name)}}).sort((a,b)=>a.pri.localeCompare(b.pri));
+const SERVICES=["Air Duct Cleaning","Dryer Vent Cleaning","Chimney Cleaning","AC / HVAC Cleaning","Furnace Cleaning"];
+const NOUN=[["air duct cleaning","air duct cleaner","air ducts"],["dryer vent cleaning","dryer vent cleaner","dryer vent"],["chimney cleaning","chimney sweep","chimney"],["AC cleaning","HVAC cleaner","AC"],["furnace cleaning","furnace cleaner","furnace"]];
+const RAW=[
+"need air duct cleaning;looking for air duct cleaning;anyone recommend duct cleaning;can someone recommend an air duct cleaner;need someone to clean my air ducts;looking for a local duct cleaning company;who do you use for duct cleaning;need a quote for duct cleaning;air vents are very dusty;dust coming out of air vents;dust throughout my house;dirty HVAC vents;musty smell from air vents;bad smell when AC turns on;airflow seems weak in my house;when was the last time you cleaned your air ducts;just moved into a house and need ducts cleaned;bought a new home and looking for duct cleaning;looking for affordable duct cleaning recommendations;has anyone had their air ducts professionally cleaned;need my HVAC ducts cleaned before moving in;does anyone know a reliable local duct cleaner;dust on furniture right after cleaning;black dust around my vents;need ducts cleaned after renovation;drywall dust in our vents;pet hair in our air ducts",
+"need dryer vent cleaning;looking for dryer vent cleaner;who cleans dryer vents locally;need someone to clean my dryer vent;dryer takes 2 or 3 cycles to dry;clothes are still wet after a full cycle;dryer is taking forever;dryer not drying clothes properly;dryer vent clogged;dryer vent full of lint;lint buildup behind dryer;dryer overheating;dryer getting too hot;dryer vent cleaning recommendations;need dryer vent cleaning before installing new dryer;just bought a new dryer;getting a new dryer installed and need vent cleaned;looking for someone to clean the dryer exhaust;anyone know a reliable dryer vent cleaning company;need a quote for dryer vent cleaning;when did you last clean your dryer vent;dryer takes too long to dry towels;laundry room getting unusually hot;need dryer vent inspected and cleaned;burning smell from dryer;dryer shuts off mid cycle;bird nest in my dryer vent;outside dryer vent flap not opening;roof dryer vent needs cleaning",
+"need chimney cleaning;looking for chimney sweep;need a chimney sweep near me;who cleans chimneys in this area;anyone recommend a chimney cleaner;looking for a local chimney professional;need fireplace chimney cleaned;chimney cleaning recommendations;need a quote for chimney cleaning;haven't cleaned my chimney in years;first time using my fireplace;getting fireplace ready for winter;fireplace hasn't been used in years;looking for someone to inspect and clean my chimney;smoke coming back into the room;fireplace smells smoky;fireplace has a bad smell;looking for a reliable chimney sweep before winter;just bought a house with a fireplace;need chimney cleaning before using fireplace;anyone know a good local chimney sweep;need someone to clean my fireplace flue;soot falling into our fireplace;animal stuck in our chimney;creosote buildup in my chimney;home inspector said our chimney needs cleaning",
+"need AC cleaning;looking for HVAC cleaning;need someone to clean my AC;AC vents are dirty;dust coming from AC vents;musty smell when AC runs;AC smells bad when turned on;looking for AC cleaning recommendations;who cleans HVAC systems locally;need air conditioner maintenance;AC airflow is weak;looking for HVAC duct cleaning;need a quote for AC cleaning;AC hasn't been cleaned in years;mold on my AC vents;AC coil is dirty;AC drain line clogged;getting our AC ready for summer",
+"need furnace cleaning;looking for furnace cleaner;who cleans furnaces locally;furnace maintenance recommendations;furnace hasn't been cleaned in years;need someone to clean my furnace;looking for a local furnace professional;furnace smells when turned on;getting furnace ready for winter;need a quote for furnace cleaning;burning dust smell from furnace;furnace blowing dust;first time turning on our furnace this year"];
+const EXTRA=["can anyone recommend {n} for our home","who do you use for {n} on your house","looking for local {n}, any recommendations","need a quote for {n} at my house","just bought a house and need {n}","moving into a new home, need {n} first","need someone to come out for {n}","does anyone know someone reliable for {n}","has anyone used a good local {c}","need {n} this week","how often should I get my {o} cleaned","how much does {n} cost for my home","any recommendations for {n} near me","first time booking {n}, who should I call","trying to find a {c} for our house","need {n} before family visits","who did your {n}, we need ours done","is it time for {n} at our house"];
+const PLATFORMS={
+"Facebook Groups":q=>"https://www.facebook.com/search/groups/?q="+q,
+"Facebook Posts":q=>"https://www.facebook.com/search/posts/?q="+q+"&filters="+encodeURIComponent(btoa(JSON.stringify({"recent_posts:0":JSON.stringify({name:"recent_posts",args:""})}))),
+"Threads":q=>"https://www.threads.net/search?q="+q+"&filter=recent",
+"Instagram":q=>"https://www.instagram.com/explore/search/keyword/?q="+q,
+"Nextdoor":q=>"https://www.google.com/search?q=site%3Anextdoor.com+"+q,
+"Reddit":q=>"https://www.reddit.com/search/?sort=new&t=month&q="+q,
+"Google Search":q=>"https://www.google.com/search?tbs=qdr:m&q="+q,
+"Google News":q=>"https://news.google.com/search?q="+q};
+const RECIPES={
+"Facebook Groups":"Find homeowner, neighborhood and community groups for the city, join (rules permitting), then use the search inside each group. Sort by recent. Verify a group is real and local before noting it.",
+"Facebook Posts":"Search the phrase with the city, then filter by Recent posts. Only public posts appear.",
+"Threads":"Use short phrases (3–6 words). Open the Recent tab and check the author's location.",
+"Instagram":"Search phrase + city. Also try tags such as #tampahomeowners or #orlandomoms, but confirm local intent in the post. Login required.",
+"Nextdoor":"Best searched inside your own Nextdoor account where you are eligible. The link only finds pages Google has indexed. Follow Nextdoor's business rules.",
+"Reddit":"Search the city subreddit (find it by searching the city name). Skip promotional posts and follow each subreddit's self-promotion rules.",
+"Google Search":"Quoted phrase + quoted city, limited to the past month.",
+"Google News":"For seasonal and safety context, not leads."};
+
+function intentOf(p){const t=p.toLowerCase();
+if(/quote/.test(t))return"Quote request";
+if(/recommend|who do you use|anyone know|has anyone|reliable/.test(t))return"Recommendation";
+if(/bought|moving|moved|new home/.test(t))return"New home";
+if(/new dryer|installing/.test(t))return"Appliance install";
+if(/this week|overheat|too hot|burning|smoke|stuck/.test(t))return"Urgent need";
+if(/when (was|did)|how often/.test(t))return"Low-intent discussion";
+if(/winter|summer|first time|this year/.test(t))return"Seasonal need";
+if(/local|locally|near me|this area/.test(t))return"Local professional";
+if(/^(need|looking)/.test(t))return"Direct request";
+return"Problem description";}
+const KEYWORDS=[];RAW.forEach((list,i)=>{const [n,c,o]=NOUN[i];
+[...list.split(";"),...EXTRA.map(e=>e.replace("{n}",n).replace("{c}",c).replace("{o}",o))].forEach(phrase=>{if(KEYWORDS.some(k=>k.phrase===phrase&&k.service===SERVICES[i]))return;
+const intent=intentOf(phrase),low=intent==="Low-intent discussion",med=intent==="Problem description"||intent==="Seasonal need";
+KEYWORDS.push({service:SERVICES[i],phrase,intent,priority:low?"Low":med?(i<3?"Medium":"Low"):(i<3?"High":"Medium"),
+platform:intent==="Recommendation"?"Facebook Groups":intent==="Problem description"?"Reddit":intent==="Low-intent discussion"?"Threads":i===2?"Nextdoor":"Facebook Posts",
+yes:low?`"Ours is overdue. Who can come clean the ${o}?"`:`"${phrase[0].toUpperCase()+phrase.slice(1)}. Can anyone help at my house?"`,
+no:`"We offer ${n}! Call us today for a free estimate."`,
+action:low?"Watch replies; respond only if a need appears":med?"Ask one helpful question; save as Warm":"Open post, verify, reply, save to tracker"});});});
+
+const NEG=["we offer","we provide","our services","our company","now booking","appointments available","call us","message our page","contact our team","licensed technicians","professional services","special discount","limited-time","limited time offer","free estimates","we are hiring","we're hiring","hiring technicians","subcontractor","our latest job","before and after","check out our work","book your appointment","book now","serving your area","we have availability","for sale","dm us"];
+const POS=["i need","need someone","looking for","anyone recommend","can someone recommend","can anyone","who do you use","my dryer","my chimney","our fireplace","our air vents","my house","our house","our home","my home","my vents","just bought","moving into","just moved","need a quote","does anyone know","has anyone","need help","having trouble","come out","who cleans","any recommendations"];
+const SVC_RE=[/duct|air vent|vents? (are )?dusty|airflow/,/dryer|lint/,/chimney|fireplace|flue|sweep/,/\bac\b|a\/c|hvac|air condition/,/furnace/];
+const DEFAULTW={direct:30,home:15,service:20,city:10,recent:10,recommend:10,quote:10,problem:10,penalty:30,hot:70,warm:45};
+
+/* ---------- STORAGE ---------- */
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem("nv_"+k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem("nv_"+k,JSON.stringify(v))}catch(e){alert("Could not save. Browser storage is blocked or full.")}};
+let leads=load("leads",[]),logs=load("logs",[]),notes=load("notes",{}),W={...DEFAULTW,...load("weights",{})};
+
+/* ---------- SCORING ---------- */
+function analyze(text,city,date){const t=" "+String(text||"").toLowerCase().replace(/’/g,"'")+" ";
+const neg=NEG.filter(p=>t.includes(p)),pos=POS.filter(p=>t.includes(p));
+const svc=SVC_RE.findIndex(r=>r.test(t));
+let score=0;const why=[];const add=(ok,pts,label)=>{if(ok){score+=pts;why.push((pts>0?"+":"")+pts+" "+label)}};
+const direct=/\b(i|we) need\b|^ need\b|need (a|an|some|someone)\b|looking for|who (can|cleans)|come out/.test(t);
+const rec=/recommend|who do you use|anyone know|has anyone|can anyone/.test(t),quote=/quote|estimate|how much/.test(t);
+add(direct,W.direct,"direct request");add(pos.length>0,W.home,"homeowner language");add(svc>=0,W.service,"service match");
+add(!!city&&t.includes(city.split(/[,/]/)[0].trim().toLowerCase()),W.city,"city named in post");
+if(date){const age=(Date.now()-new Date(date+"T00:00"))/864e5;add(age<=7,W.recent,"posted within 7 days");add(age>60,-20,"older than 60 days")}
+add(/takes|taking|not drying|clogged|dusty|dust |smell|smoke|overheat|weak/.test(t)&&/\b(my|our)\b/.test(t),W.problem,"describes a problem at home");add(rec,W.recommend,"asks for recommendations");add(quote&&!neg.length,W.quote,"quote request");
+add(neg.length>0,-W.penalty*neg.length,"promotional: "+neg.join(", "));
+const hiring=/hiring|subcontractor|looking for (a )?(tech|installer)/.test(t),selling=neg.length>=2||(neg.length===1&&!direct&&!rec);
+score=Math.max(0,Math.min(100,score));
+let temp=hiring||selling?"Disqualified":svc<0?"Low":score>=W.hot&&(direct||quote)?"Hot":score>=W.warm?"Warm":"Low";
+if(temp==="Disqualified")score=Math.min(score,10);
+return{score,temp,why,neg,pos,service:svc>=0?SERVICES[svc]:"",owner:temp!=="Disqualified"&&/my (house|home|dryer|chimney|vents|fireplace)|our (house|home|fireplace|air vents|vents)|just (bought|moved)/.test(t)?"Homeowner likely":"Unclear"};}
+
+/* ---------- UI HELPERS ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>new Date().toLocaleDateString("en-CA");
+const opts=(a,sel,all)=>(all?`<option value="">${all}</option>`:"")+a.map(x=>`<option${x===sel?" selected":""}>${esc(x)}</option>`).join("");
+const link=(u,l)=>`<a href="${u}" target="_blank" rel="noopener">${l}</a>`;
+const enc=encodeURIComponent;
+const q=(phrase,city)=>enc(`"${phrase}" "${city.split("/")[0].trim()}"`);
+const table=(h,rows)=>`<div class="scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.join("")||`<tr><td colspan="${h.length}">Nothing here yet.</td></tr>`}</table></div>`;
+const cityIds=CITIES.map(c=>c.id);
+function csv(name,rows){if(!rows.length)return alert("Nothing to export yet.");const keys=[...new Set(rows.flatMap(Object.keys))];
+const cell=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+download(name,"\ufeff"+[keys,...rows.map(r=>keys.map(k=>r[k]))].map(r=>r.map(cell).join(",")).join("\n"),"text/csv")}
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+
+/* ---------- TABS ---------- */
+const TABS={
+"Today"(m){const d=today(),done=load("done",{}),B=CITIES.filter(c=>c.pri==="B"),day=Math.floor(Date.parse(d)/864e5);
+const PH=[["anyone recommend duct cleaning", "who do you use for duct cleaning", "dust coming from my vents", "just moved in air ducts"], ["anyone recommend dryer vent cleaning", "who cleans dryer vents", "my dryer takes forever to dry", "new dryer need vent cleaned"], ["anyone recommend a chimney sweep", "who do you use for chimney", "smoke coming into our house fireplace", "bought a house with fireplace chimney"]],style=load("style",0);
+const list=[...CITIES.filter(c=>c.pri==="A"),...Array.from({length:5},(_,i)=>B[(day*5+i)%B.length])];
+const R=["Hi! NexVent Solutions can help with your air ducts.","Hi! We can help with your dryer vent.","Hi! We can help with your chimney.","Hi! We can help with AC cleaning.","Hi! We can help get your furnace cleaned."].map(x=>x+" Message us with your preferred day and time, and we'll confirm availability.");
+m.innerHTML=`<div class="box"><h2>Found a post? Paste it here</h2><textarea id="qt" placeholder="Post text"></textarea><div class="row"><select id="qc">${opts(cityIds)}</select><select id="qp">${opts(Object.keys(PLATFORMS).slice(0,7))}</select><input id="qu" type="url" placeholder="Post link"><button class="go" id="qs">Score and save</button></div><div id="qr"></div></div><h2>Today's searches</h2><div class="row">Keyword style <select id="ps">${["Recommendation","Who do you use","Problem","New home"].map((x,n)=>`<option value="${n}"${n===style?" selected":""}>${x}</option>`).join("")}</select></div><p class="mute" id="pc"></p><div id="out"></div>`;
+const draw=()=>{const rows=list.flatMap(c=>[0,1,2].map(i=>{const k=c.id+"|"+i,p=PH[i][style],a=enc(p+" "+c.name.split("/")[0].trim());return`<tr><td><input type="checkbox" data-k="${k}" ${done[d+k]?"checked":""}></td><td>${c.id} (${c.pri})</td><td>${SERVICES[i]}</td><td>${link(PLATFORMS["Facebook Posts"](a),"Facebook")} · ${link(PLATFORMS["Facebook Groups"](enc(c.name+" homeowners")),"Groups")} · ${link(PLATFORMS.Threads(a),"Threads")} · ${link(PLATFORMS.Nextdoor(q(p,c.name)),"Nextdoor")}</td></tr>`}));
+$("#pc").textContent=rows.filter(r=>r.includes(" checked>")).length+" of "+rows.length+" done. Priority A daily, plus 5 other cities in rotation.";$("#out").innerHTML=table(["Done","City","Service","Open search"],rows)};
+$("#out").onchange=e=>{const k=e.target.dataset.k;if(k){done[d+k]=e.target.checked;save("done",done);draw()}};
+$("#qs").onclick=()=>{const text=$("#qt").value.trim(),url=$("#qu").value.trim(),city=$("#qc").value;if(!text)return alert("Paste the post text first.");
+if(url&&leads.some(l=>l.url===url))return alert("This link is already saved.");
+const a=analyze(text,city,""),bad=a.temp==="Disqualified",i=SERVICES.indexOf(a.service);
+if(!bad){leads.push({id:Date.now(),found:d,posted:"",platform:$("#qp").value,city,service:a.service,url,text,owner:a.owner,intent:"General",temp:a.temp,tempChoice:"Auto",followup:new Date(Date.now()+864e5).toLocaleDateString("en-CA"),status:"New",notes:"",score:a.score,why:a.why.join("; ")});save("leads",leads);$("#qt").value=$("#qu").value=""}
+$("#qr").innerHTML=`<p><b>${a.temp} ${a.score}/100.</b> ${bad?"Looks like an ad or hiring post. Not saved.":"Saved, follow-up set for tomorrow."}</p>`+(!bad&&i>=0?`<p id="rp">${R[i]}</p><button id="cp">Copy reply</button>`:"");
+if($("#cp"))$("#cp").onclick=()=>navigator.clipboard.writeText(R[i]).then(()=>$("#cp").textContent="Copied")};
+$("#ps").onchange=e=>{save("style",Number(e.target.value));show("Today")};draw()},
+
+"Dashboard"(m){const c=f=>leads.filter(f).length;
+const cards=[["Total leads",leads.length],["Hot",c(l=>l.temp==="Hot")],["Warm",c(l=>l.temp==="Warm")],["Qualified homeowner requests",c(l=>["Hot","Warm"].includes(l.temp)&&l.owner!=="Unclear")],["Customer replies",c(l=>l.replied)],["Quotes requested",c(l=>l.quoted)],["Jobs booked",c(l=>l.booked)],["Cities with leads",new Set(leads.map(l=>l.city)).size+" / "+CITIES.length]];
+const chart=(title,key)=>{const n={};leads.forEach(l=>n[l[key]||"Unknown"]=(n[l[key]||"Unknown"]||0)+1);const max=Math.max(1,...Object.values(n));return`<div class="box"><h2>${title}</h2>${Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${esc(k)}: ${v}<div class="bar" style="width:${v/max*100}%"></div>`).join("")||"Add a lead in Lead Tracker."}</div>`};
+const due=leads.filter(l=>l.followup&&l.followup<=today()&&!l.booked);
+m.innerHTML=`<div class="grid">${cards.map(([a,b])=>`<div class="box"><b class="n">${b}</b>${a}</div>`).join("")}</div>
+<div class="box"><b>Today:</b> ${c(l=>l.found===today())} leads added. ${due.length} follow-ups due${due.length?": "+due.map(l=>esc(l.city+" "+l.service)).join("; "):""}.</div>
+<div class="grid">${chart("Services","service")}${chart("Platforms","platform")}${chart("Daily activity","found")}</div>`},
+
+"City Radar"(m){m.innerHTML=`<p class="mute">All ${CITIES.length} cities, Priority A first. A is an internal research preference only and never a same-day promise. ⚠ means verify the location manually. Links are searches, not verified groups.</p>
+<div class="row"><input id="cs" placeholder="Find city or state"><select id="cv">${opts(SERVICES)}</select></div><p class="mute">All services covered in every city: ${SERVICES.join(", ")}.</p><div id="out"></div>`;
+const draw=()=>{const s=$("#cs").value.toLowerCase(),i=SERVICES.indexOf($("#cv").value),p="need "+NOUN[i][0];
+$("#out").innerHTML=table(["City","Priority","Phrases","Searches","Leads","Status","Notes"],CITIES.filter(c=>c.id.toLowerCase().includes(s)).map(c=>{const n=notes[c.id]||{};return`<tr><td>${esc(c.id)}${c.check?" ⚠":""}</td><td>${c.pri}</td><td>need ${NOUN[i][0]}<br>recommend a ${NOUN[i][1]}</td>
+<td>${link(PLATFORMS["Facebook Posts"](enc(p+" "+c.name)),"Facebook")} · ${link(PLATFORMS["Google Search"](q(p,c.name)),"Google")} · ${link(PLATFORMS.Reddit(q(p,c.name)),"Reddit")} · ${link("#","<span data-wx='"+esc(c.id)+"'>Weather</span>")} · ${link(PLATFORMS["Google News"](enc(c.id+" home maintenance")),"News")}</td>
+<td>${leads.filter(l=>l.city===c.id).length}</td><td><select data-c="${esc(c.id)}" data-k="status">${opts(["Not started","In progress","Checked"],n.status)}</select></td><td><input data-c="${esc(c.id)}" data-k="note" value="${esc(n.note)}"></td></tr>`}))};
+$("#cs").oninput=$("#cv").onchange=draw;draw();
+$("#out").onchange=e=>{const d=e.target.dataset;if(d.c){(notes[d.c]??={})[d.k]=e.target.value;save("notes",notes)}};
+$("#out").onclick=e=>{const w=e.target.dataset.wx;if(w){e.preventDefault();wxCity=w;show("Weather & Season")}}},
+
+"Keywords"(m){m.innerHTML=`<div class="row"><input id="ks" placeholder="Search phrases"><select id="kv">${opts(SERVICES,"","All services")}</select><select id="ki">${opts([...new Set(KEYWORDS.map(k=>k.intent))],"","All intents")}</select><select id="kp">${opts(["High","Medium","Low"],"","All priorities")}</select><button id="kx">Export CSV</button></div><p class="mute" id="kn"></p><div id="out"></div>`;
+let rows=[];const draw=()=>{rows=KEYWORDS.filter(k=>k.phrase.toLowerCase().includes($("#ks").value.toLowerCase())&&[["kv","service"],["ki","intent"],["kp","priority"]].every(([id,f])=>!$("#"+id).value||k[f]===$("#"+id).value));
+$("#kn").textContent=rows.length+" of "+KEYWORDS.length+" phrases. Examples are illustrations, not real posts.";
+$("#out").innerHTML=table(["Service","Phrase","Intent","Priority","Platform","Qualifies","Does not qualify","Action"],rows.map(k=>`<tr>${Object.values(k).map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`))};
+m.oninput=draw;$("#kx").onclick=()=>csv("keywords.csv",rows);draw()},
+
+"Search Center"(m){m.innerHTML=`<div class="row"><select id="sc">${opts(cityIds)}</select><select id="sv">${opts(SERVICES)}</select><select id="sk"></select></div><div id="out"></div>`;
+const fill=()=>{$("#sk").innerHTML=opts(KEYWORDS.filter(k=>k.service===$("#sv").value).map(k=>k.phrase));draw()};
+const draw=()=>{const city=$("#sc").value.split(",")[0],p=$("#sk").value;$("#out").innerHTML=Object.entries(PLATFORMS).map(([n,u])=>`<div class="box">${link(u(/Google|Reddit|Nextdoor/.test(n)?q(p,city):enc(p+" "+city.split("/")[0].trim())),"Search "+n)}<div class="mute">${RECIPES[n]}</div></div>`).join("")};
+$("#sv").onchange=fill;$("#sc").onchange=$("#sk").onchange=draw;fill()},
+
+"Weather & Season"(m){m.innerHTML=`<div class="row"><select id="wc">${opts(cityIds,wxCity)}</select><button class="go" id="wg">Get forecast</button></div><div id="out"></div>
+<div class="box"><b>Seasonal angles (general guidance, not leads)</b><br>Fall and early winter: chimney and furnace. Spring and summer: AC and air ducts. Year-round: dryer vents, with rainy or cold spells a reasonable time to check dryer complaints. Weather alone never creates a lead.</div>`;
+$("#wg").onclick=async()=>{const c=CITIES.find(x=>x.id===$("#wc").value),o=$("#out");o.textContent="Loading…";
+try{const base=c.name==="Daytona"?"Daytona Beach":c.name.split("/")[0].trim();
+const g=await(await fetch("https://geocoding-api.open-meteo.com/v1/search?count=20&countryCode=US&name="+enc(base==="Washington"?"Washington D.C.":base))).json();
+const STATE={AZ:"Arizona",CA:"California",CO:"Colorado",DC:"District of Columbia",FL:"Florida",GA:"Georgia",IL:"Illinois",IN:"Indiana",MA:"Massachusetts",MD:"Maryland",MO:"Missouri",NC:"North Carolina",NJ:"New Jersey",NM:"New Mexico",NV:"Nevada",NY:"New York",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",TN:"Tennessee",TX:"Texas",UT:"Utah",WA:"Washington"};
+let p=(g.results||[]).find(r=>r.admin1===STATE[c.st]);if(c.st==="DC")p={latitude:38.9072,longitude:-77.0369,name:"Washington"};if(!p)throw new Error("location not found");
+const d=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto`)).json();
+o.innerHTML=`<div class="box"><b>${esc(p.name)}, ${c.st}: ${d.current.temperature_2m}°F now</b><div class="mute">Live from Open-Meteo, fetched ${new Date().toLocaleString()}</div></div>`+table(["Date","High °F","Low °F","Precip. in","Snow in","Note"],d.daily.time.map((t,i)=>{const lo=d.daily.temperature_2m_min[i],hi=d.daily.temperature_2m_max[i];return`<tr><td>${t}</td><td>${hi}</td><td>${lo}</td><td>${d.daily.precipitation_sum[i]}</td><td>${d.daily.snowfall_sum[i]}</td><td>${lo<=45?"Cold: fireplace/furnace use likely":hi>=85?"Hot: AC in use":""}</td></tr>`}))}
+catch(e){o.textContent="Weather unavailable ("+e.message+"). Check your connection and try again."}}},
+
+"News & Trends"(m){m.innerHTML=`<div class="row"><select id="nc">${opts(cityIds)}</select></div><div id="out"></div><p class="mute">These open external pages. Nothing is pulled into this app. Google Trends shows relative interest, not search counts.</p>`;
+const draw=()=>{const c=$("#nc").value,st=c.slice(-2);$("#out").innerHTML=NOUN.map(([n],i)=>`<div class="box"><b>${SERVICES[i]}</b><br>${link("https://trends.google.com/trends/explore?date=today%205-y&geo=US-"+st+"&q="+enc(n),"Trend in "+st)} · ${link(PLATFORMS["Google News"](enc(c+" "+n)),"Local news")}</div>`).join("")+`<div class="box">${["winter home preparation","fireplace safety","dryer fire prevention"].map(t=>link(PLATFORMS["Google News"](enc(c+" "+t)),t)).join(" · ")}</div>`};$("#nc").onchange=draw;draw()},
+
+"Competitor Filter"(m){m.innerHTML=`<p>Paste a post to check it. A warning needs your review; nothing is deleted.</p><textarea id="t"></textarea><div class="row"><select id="tc">${opts(cityIds,"","City (optional)")}</select><input type="date" id="td"><button class="go" id="tg">Score post</button></div><div id="out"></div><p class="mute"><b>Warning phrases:</b> ${NEG.join(", ")}<br><b>Homeowner signals:</b> ${POS.join(", ")}</p>`;
+$("#tg").onclick=()=>{const a=analyze($("#t").value,$("#tc").value,$("#td").value);$("#out").innerHTML=`<div class="box"><b>${a.temp}: ${a.score}/100</b> (${a.owner})<br>${a.service||"No service detected"}<br>${a.why.map(esc).join("<br>")}</div>`}},
+
+"Lead Tracker"(m){const F=[["found","Date found","date"],["posted","Post date","date"],["platform","Platform",Object.keys(PLATFORMS).slice(0,7)],["city","City",cityIds],["service","Service",SERVICES],["url","Post URL","url"],["text","Post text","area"],["owner","Homeowner confidence",["Unclear","Homeowner likely","Confirmed by user"]],["intent","Intent level",["Direct request","Recommendation","Problem only","General"]],["temp","Temperature",["Auto","Hot","Warm","Low","Disqualified"]],["followup","Follow-up date","date"],["status","Status",["New","Contacted","In conversation","Quoted","Booked","Closed"]],["notes","Notes","area"]];
+const CHECK=[["commented","Comment sent"],["dm","DM sent"],["replied","Customer replied"],["quoted","Quote requested"],["call","Permission to call"],["booked","Job booked"]];
+let edit=null;
+m.innerHTML=`<p class="mute">Saved only in this browser. Clearing browser data erases it, so export often. Store only what you need; no private personal details.</p>
+<form class="box" id="lf"><div class="grid">${F.map(([k,l,t])=>`<label class="f">${l}${Array.isArray(t)?`<select name="${k}">${opts(t)}</select>`:t==="area"?`<textarea name="${k}"></textarea>`:`<input type="${t}" name="${k}">`}</label>`).join("")}</div><div class="row">${CHECK.map(([k,l])=>`<label><input type="checkbox" name="${k}"> ${l}</label>`).join("")}</div><button class="go">Save lead</button> <button type="reset">Clear</button></form>
+<div class="row"><input id="fs" placeholder="Search"><select id="f_city">${opts(cityIds,"","All cities")}</select><select id="f_service">${opts(SERVICES,"","All services")}</select><select id="f_platform">${opts(Object.keys(PLATFORMS),"","All platforms")}</select><select id="f_temp">${opts(["Hot","Warm","Low","Disqualified"],"","All temperatures")}</select><input type="date" id="f_found"><select id="fo"><option value="score">Sort by score</option><option value="found">Sort by date</option></select><button id="lx">Export CSV</button></div><div id="out"></div>`;
+const f=$("#lf");f.elements.found.value=today();
+let shown=[];const draw=()=>{const by=$("#fo").value;shown=leads.filter(l=>JSON.stringify(l).toLowerCase().includes($("#fs").value.toLowerCase())&&["city","service","platform","temp","found"].every(k=>!$("#f_"+k).value||l[k]===$("#f_"+k).value)).sort((a,b)=>by==="score"?b.score-a.score:b.found.localeCompare(a.found));
+$("#out").innerHTML=table(["Score","Lead","Why","Status",""],shown.map(l=>`<tr><td><b>${l.score}</b> ${l.temp}</td><td>${esc(l.city)}<br>${esc(l.service)} · ${esc(l.platform)} · ${l.found}<br>${esc(l.text).slice(0,140)} ${/^https?:/i.test(l.url)?link(esc(l.url),"Open post"):""}</td><td>${esc(l.why)}</td><td>${esc(l.status)}</td><td><button data-e="${l.id}">Edit</button> <button data-d="${l.id}">Delete</button></td></tr>`))};
+f.onsubmit=e=>{e.preventDefault();const l=Object.fromEntries(F.map(([k])=>[k,f.elements[k].value]));CHECK.forEach(([k])=>l[k]=f.elements[k].checked?"Yes":"");
+const a=analyze(l.text,l.city,l.posted);l.score=a.score;l.why=a.why.join("; ");l.tempChoice=l.temp;if(l.temp==="Auto")l.temp=a.temp;l.id=edit??Date.now();
+leads=leads.filter(x=>x.id!==l.id).concat(l);save("leads",leads);edit=null;f.reset();f.elements.found.value=today();draw()};
+f.onreset=()=>{edit=null;setTimeout(()=>f.elements.found.value=today())};
+$("#out").onclick=e=>{const {e:ed,d}=e.target.dataset;if(d&&confirm("Delete this lead?")){leads=leads.filter(l=>l.id!=d);save("leads",leads);draw()}
+if(ed){const l=leads.find(x=>x.id==ed);edit=l.id;F.forEach(([k])=>f.elements[k].value=(k==="temp"?l.tempChoice:l[k])??"");CHECK.forEach(([k])=>f.elements[k].checked=!!l[k]);f.scrollIntoView()}};
+["fs","f_city","f_service","f_platform","f_temp","f_found","fo"].forEach(i=>$("#"+i).oninput=draw);$("#lx").onclick=()=>csv("nexvent-leads.csv",shown);draw()},
+
+"Reply Templates"(m){const T=[
+["Air duct cleaning","Hi! NexVent Solutions can help with your air ducts. Message us with your preferred day and time, and we'll confirm availability."],
+["Dryer vent cleaning","Hi! Long dry times are frustrating, and a blocked vent is a common cause. We clean dryer vents. Message us with a day and time that suits you."],
+["Chimney cleaning","Hi! We can help with your chimney. When were you hoping to use the fireplace? Message us and we'll confirm a time."],
+["AC cleaning","Hi! We can help with AC cleaning. Message us with what you're noticing and your preferred time."],
+["Furnace cleaning","Hi! We can help get your furnace cleaned. Message us with your preferred day, and we'll confirm availability."],
+["Recommendation request","Hi! We're NexVent Solutions and we do this kind of cleaning. Happy to answer questions if you send us a message."],
+["Quote request","Happy to help with a quote. Message us with a few details about the job and we'll go from there."],
+["Availability","Thanks for asking! What day and time would you prefer? We'll check and confirm."],
+["Service area","Thanks for checking. Message us your ZIP code and we'll confirm whether we can serve you."],
+["Price","Price depends on the job. Send us a message with a few details and we'll get back to you with pricing."],
+["Scheduling","Sure. Share the date and time you'd like, and we'll confirm once we've checked availability."]];
+m.innerHTML=T.map(([a,b],i)=>`<div class="box"><b>${a}</b><p id="r${i}">${b}</p><button data-r="${i}">Copy</button></div>`).join("");
+m.onclick=e=>{const i=e.target.dataset.r;if(i!=null)navigator.clipboard.writeText($("#r"+i).textContent).then(()=>e.target.textContent="Copied").catch(()=>alert("Select the text and copy it manually."))}},
+
+"Research Log"(m){m.innerHTML=`<div class="box"><b>Daily order:</b> Priority A cities, three main services, direct-intent phrases, Facebook, Threads, Instagram, Nextdoor, Reddit. Verify the original post, save, reply, follow up. Then work through every Priority B city.</div>
+<form class="box row" id="gf"><input type="date" name="date" value="${today()}"><select name="city">${opts(cityIds)}</select><select name="platform">${opts(Object.keys(PLATFORMS))}</select><input name="keyword" placeholder="Keyword"><input type="number" min="0" name="reviewed" placeholder="Posts reviewed"><input type="number" min="0" name="qualified" placeholder="Qualified"><input type="number" min="0" name="replies" placeholder="Replies"><input name="results" placeholder="Results"><button class="go">Add entry</button></form><button id="gx">Export CSV</button><div id="out"></div>`;
+const K=["date","city","platform","keyword","reviewed","qualified","replies","results"];
+const draw=()=>$("#out").innerHTML=table([...K,""],logs.map((l,i)=>`<tr>${K.map(k=>`<td>${esc(l[k])}</td>`).join("")}<td><button data-i="${i}">Delete</button></td></tr>`));
+$("#gf").onsubmit=e=>{e.preventDefault();logs.unshift(Object.fromEntries(new FormData(e.target)));save("logs",logs);draw()};
+$("#out").onclick=e=>{const i=e.target.dataset.i;if(i!=null&&confirm("Delete entry?")){logs.splice(i,1);save("logs",logs);draw()}};$("#gx").onclick=()=>csv("research-log.csv",logs);draw()},
+
+"Settings"(m){m.innerHTML=`<div class="box"><h2>Scoring points and thresholds</h2><div class="grid">${Object.keys(DEFAULTW).map(k=>`<label class="f">${k}<input type="number" data-w="${k}" value="${W[k]}"></label>`).join("")}</div><p class="mute">New values apply when a post is scored or a lead is re-saved.</p></div>
+<div class="box"><h2>Full backup</h2><button id="bx">Download backup</button> <label>Restore: <input type="file" id="bi" accept=".json"></label></div>
+<div class="box"><b>Automatic:</b> scoring, filtering, tracking, exports, weather.<br><b>Manual:</b> all social searches, reading posts, replying, news and trends. No private groups or accounts are accessed or scraped.</div>`;
+m.onchange=async e=>{const k=e.target.dataset.w;if(k){W[k]=Number(e.target.value);save("weights",W)}
+if(e.target.id==="bi"){try{const b=JSON.parse(await e.target.files[0].text());if(!Array.isArray(b.leads))throw 0;if(!confirm("Replace current data with this backup?"))return;leads=b.leads.map(l=>({...l,id:Number(l.id),score:Number(l.score)||0,temp:["Hot","Warm","Low","Disqualified"].includes(l.temp)?l.temp:"Low",found:/^\d{4}-\d\d-\d\d$/.test(l.found)?l.found:today()}));logs=b.logs||[];notes=b.notes||{};save("leads",leads);save("logs",logs);save("notes",notes);alert("Restored.")}catch(x){alert("That is not a valid backup file.")}}};
+$("#bx").onclick=()=>download("nexvent-backup.json",JSON.stringify({leads,logs,notes}),"application/json")}
+};
+let wxCity="Tampa, FL";
+function show(name){const old=$("#main"),m=old.cloneNode(false);old.replaceWith(m);TABS[name](m);
+$("#nav").innerHTML=Object.keys(TABS).map(t=>`<button class="${t===name?"on":""}">${t}</button>`).join("")}
+$("#nav").onclick=e=>{if(e.target.tagName==="BUTTON")show(e.target.textContent.replace("&amp;","&"))};
+show("Today");
+</script>
+</body>
+</html>
